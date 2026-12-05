@@ -1,0 +1,72 @@
+-- Shred a Billion Exploit by NoTrack
+-- Target: Delta Executor
+
+local Players = game:GetService("Players")
+local LocalPlayer = Players.LocalPlayer
+local Character = LocalPlayer.Character or LocalPlayer.CharacterAdded:Wait()
+local HumanoidRootPart = Character:WaitForChild("HumanoidRootPart")
+local Workspace = game:GetService("Workspace")
+
+-- Configuration
+local MONEY_AMOUNT = 1000000000 -- 1 Billion
+local COLLECT_RADIUS = 50      -- Range to collect coins
+local LOOP_DELAY = 0.1         -- Speed of the loop (seconds)
+
+-- Function to find coin objects
+local function getCoins()
+    local coins = {}
+    for _, obj in ipairs(Workspace:GetChildren()) do
+        if obj:IsA("Model") or obj:IsA("BasePart") then
+            -- Adjust this name based on how coins are named in the game
+            -- Common names: "Coin", "Cash", "Money"
+            if string.find(obj.Name, "Coin") or string.find(obj.Name, "Cash") or string.find(obj.Name, "Money") then
+                table.insert(coins, obj)
+            end
+        end
+    end
+    return coins
+end
+
+-- Function to collect coins
+local function collectCoins()
+    local coins = getCoins()
+    for _, coin in ipairs(coins) do
+        local distance = (HumanoidRootPart.Position - coin.Position).Magnitude
+        if distance < COLLECT_RADIUS then
+            -- Teleport coin to player to "collect" it
+            coin.CFrame = CFrame.new(HumanoidRootPart.Position)
+            -- Optional: Delete the coin after collection
+            -- coin:Destroy() 
+        end
+    end
+end
+
+-- Function to add money
+local function addMoney()
+    -- Try common variable names for money
+    local moneyVar = LocalPlayer:FindFirstChild("leaderstats")
+    if moneyVar then
+        local moneyValue = moneyVar:FindFirstChild("Money") or moneyVar:FindFirstChild("Cash") or moneyVar:FindFirstChild("Coins")
+        if moneyValue then
+            moneyValue.Value = moneyValue.Value + MONEY_AMOUNT
+            print("Money added: " .. MONEY_AMOUNT)
+        else
+            print("Could not find money variable in leaderstats.")
+        end
+    else
+        print("No leaderstats found. Trying direct value...")
+        -- Fallback: Try to find money value directly in player
+        local moneyValue = LocalPlayer:FindFirstChild("Money") or LocalPlayer:FindFirstChild("Cash")
+        if moneyValue then
+            moneyValue.Value = moneyValue.Value + MONEY_AMOUNT
+            print("Money added directly: " .. MONEY_AMOUNT)
+        end
+    end
+end
+
+-- Main Loop
+while true do
+    collectCoins()
+    addMoney()
+    wait(LOOP_DELAY)
+end
